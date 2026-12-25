@@ -14,6 +14,8 @@ Read the skill for the task before starting it, even if your tools don't load sk
 |---|---|
 | Add or change database tables, migrations, CRUD or query APIs | [autoquery](.claude/skills/autoquery/SKILL.md) |
 | Create, protect, call or test any other API | [servicestack-api](.claude/skills/servicestack-api/SKILL.md) |
+| Send emails, or run slow, retryable or scheduled work | [servicestack-jobs](.claude/skills/servicestack-jobs/SKILL.md) |
+| Accept, store and serve uploaded files | [servicestack-uploads](.claude/skills/servicestack-uploads/SKILL.md) |
 | Load or save data, forms, grids and auth in React | [servicestack-react](.claude/skills/servicestack-react/SKILL.md) |
 
 ## Rules
@@ -172,7 +174,7 @@ Run `npm run migrate` to execute both. The App only runs them by itself when the
 
 ### Background Jobs
 
-Configured in [Configure.BackgroundJobs.cs](MyApp/Configure.BackgroundJobs.cs). Jobs are commands that implement `IAsyncCommand<T>`.
+Configured in [Configure.BackgroundJobs.cs](MyApp/Configure.BackgroundJobs.cs). See the [servicestack-jobs](.claude/skills/servicestack-jobs/SKILL.md) skill.
 
 ## Deployment
 

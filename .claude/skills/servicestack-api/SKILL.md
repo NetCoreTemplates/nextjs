@@ -17,7 +17,7 @@ Keep all DTOs for a feature in one file in `MyApp.ServiceModel/`:
 
 ```csharp
 [Tag("Bookings")]
-[ValidateIsAuthenticated]
+[ValidateHasRole("Employee")]
 public class GetBooking : IGet, IReturn<GetBookingResponse>
 {
     [ValidateGreaterThan(0)]
@@ -48,7 +48,26 @@ Use attributes instead of checks in the implementation:
 | `[ValidateIsAdmin]` | Request DTO | An Admin user |
 | `[ValidateApiKey]` | Request DTO | A valid API Key |
 
-An API without an auth attribute is public.
+An API without an auth attribute is public. Use the same or stricter auth as other APIs that return the same data.
+
+These don't check who owns a row. If it belongs to a user, compare its owner with `(await GetSessionAsync()).UserAuthId` in the implementation and throw `HttpError.NotFound()` if they differ.
+
+For rules that need the database or other properties, add a validator to `MyApp.ServiceInterface/`. No registration is needed, and it also works for AutoQuery APIs:
+
+```csharp
+public class CreateItemValidator : AbstractValidator<CreateItem>
+{
+    public CreateItemValidator(IDbConnectionFactory dbFactory)
+    {
+        RuleFor(x => x.CategoryId).MustAsync(async (id, token) => {
+            using var db = await dbFactory.OpenDbConnectionAsync(token);
+            return await db.ExistsAsync<Category>(x => x.Id == id, token);
+        }).WithErrorCode("NotFound").WithMessage("Category does not exist");
+    }
+}
+```
+
+It needs `using ServiceStack.FluentValidation;`.
 
 ## 3. Implement
 
@@ -60,7 +79,7 @@ public class BookingServices(ILogger<BookingServices> log) : Service
     public async Task<object> Get(GetBooking request)
     {
         return new GetBookingResponse {
-            Result = await Db.SingleByIdAsync<Booking>(request.Id)
+            Result = await Db.SingleAsync<Booking>(x => x.Id == request.Id && x.DeletedDate == null)
                 ?? throw HttpError.NotFound("Booking does not exist")
         };
     }
@@ -69,7 +88,10 @@ public class BookingServices(ILogger<BookingServices> log) : Service
 
 - Name the method after the HTTP method, or `Any` to handle all of them
 - Return `object` or `Task<object>`
+- `Db` returns every row. Exclude soft deleted rows with `DeletedDate == null` when the table derives from `AuditBase`
 - Use `Db` for OrmLite, `Request` for the current request and `await GetSessionAsync()` for the signed in user. Inject anything else in the primary constructor
+- Call other APIs with `Gateway`, e.g. `await Gateway.SendAsync(new QueryBookings())`. It runs their validation, but **not their auth attributes**, so the calling API needs its own
+- Send emails and do slow or scheduled work in a background job. See the `servicestack-jobs` skill
 - Throw `HttpError.NotFound()`, `HttpError.Forbidden()`, `HttpError.Conflict()` or `ArgumentException` for errors. Don't catch exceptions to populate `ResponseStatus`
 
 ## 4. Update generated DTOs
@@ -94,7 +116,7 @@ curl -ks -b $J -X PATCH $B/api/UpdateBooking -H 'content-type: application/json'
 | Response | Meaning |
 |---|---|
 | 401, or 302 to a login page | Not signed in, use the cookies from `Authenticate` |
-| 403 | Signed in without the required role |
+| 403, or 302 to `AccessDenied` | Signed in without the required role |
 | 400 | Invalid, see `responseStatus.errors` for each field |
 | 404, or HTML instead of JSON | The API doesn't exist in the running App. Check its name and restart the App |
 
@@ -108,4 +130,4 @@ var api = await client.ApiAsync(new GetBooking { Id = 1 });
 Assert.That(api.Response?.Result?.Name, Is.EqualTo("First Booking!"));
 ```
 
-Test that users without access are refused as well as the successful result.
+Test that users without access are refused as well as the successful result. The client's `api.Error?.ErrorCode` is `Unauthorized` or `Forbidden`. If it's something else, the App redirects refused API requests to a page. `DisableRedirectsForApis()` on the Identity cookies in `Program.cs` returns 401 and 403 instead.

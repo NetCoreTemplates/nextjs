@@ -28,10 +28,17 @@ public class BookingsTests
     [Test]
     public async Task Anonymous_users_cannot_query_bookings()
     {
-        // Redirected to the login page instead of a 401
         var http = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         var response = await http.GetAsync("/api/QueryBookings");
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+    }
+
+    [Test]
+    public async Task Users_without_the_role_cannot_query_bookings()
+    {
+        var client = await app.CreateApiClientAsync("test@email.com");
+        var api = await client.ApiAsync(new QueryBookings());
+        Assert.That(api.Error?.ErrorCode, Is.EqualTo("Forbidden"));
     }
 
     [Test]
