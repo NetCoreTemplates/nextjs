@@ -237,7 +237,7 @@ ServiceStack API implementations should be added to `MyApp.ServiceInterface/`:
 
 ```csharp
 //MyApp.ServiceInterface/BookingServices.cs
-public class BookingServices(IAutoQueryDb autoquery) : Service
+public class BookingServices(IAutoQueryDb autoQuery) : Service
 {
     public object Any(GetBooking request)
     {
@@ -337,21 +337,21 @@ ImplicitConventions = new() {
     {"%Lower%",      "{Field} <  {Value}"},
     {"%Before%",     "{Field} <  {Value}"},
     {"%YoungerThan", "{Field} <  {Value}"},
-    {"OnOrBefore%",  "{Field} <  {Value}"},
-    {"End%",         "{Field} <  {Value}"},
-    {"Stop%",        "{Field} <  {Value}"},
-    {"To%",          "{Field} <  {Value}"},
-    {"Until%",       "{Field} <  {Value}"},
-    {"Max%",         "{Field} <  {Value}"},
-    {"Maximum%",     "{Field} <  {Value}"},
+    {"OnOrBefore%",  "{Field} <= {Value}"},
+    {"End%",         "{Field} <= {Value}"},
+    {"Stop%",        "{Field} <= {Value}"},
+    {"To%",          "{Field} <= {Value}"},
+    {"Until%",       "{Field} <= {Value}"},
+    {"Max%",         "{Field} <= {Value}"},
+    {"Maximum%",     "{Field} <= {Value}"},
 
     {"%GreaterThanOrEqualTo%", "{Field} >= {Value}"},
     {"%GreaterThan%",          "{Field} >  {Value}"},
     {"%LessThan%",             "{Field} <  {Value}"},
-    {"%LessThanOrEqualTo%",    "{Field} <  {Value}"},
+    {"%LessThanOrEqualTo%",    "{Field} <= {Value}"},
     {"%NotEqualTo",            "{Field} <> {Value}"},
 
-    {"Like%",        "UPPER({Field}) LIKE UPPER({Value})"},
+    {"%Like%",       "UPPER({Field}) LIKE UPPER({Value})"},
     {"%In",          "{Field} IN ({Values})"},
     {"%Ids",         "{Field} IN ({Values})"},
     {"%Between%",    "{Field} BETWEEN {Value1} AND {Value2}"},
